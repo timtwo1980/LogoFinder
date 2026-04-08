@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogoFinder</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #09090b;
+            color: #e0e0e0;
+            min-height: 100vh;
+        }
+
+        .hero {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem 1rem;
+            transition: min-height 0.4s ease, padding 0.4s ease;
+        }
+
+        .hero.has-results {
+            min-height: auto;
+            padding-top: 3rem;
+        }
+
+        .logo-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border-radius: 14px;
+            margin-bottom: 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: #fff;
+            font-weight: 700;
+            box-shadow: 0 4px 24px rgba(99, 102, 241, 0.3);
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            font-weight: 800;
+            color: #fff;
+            letter-spacing: -0.03em;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #52525b;
+            margin-bottom: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0;
+            width: 100%;
+            max-width: 480px;
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .search-box:focus-within {
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 0.875rem 1.25rem;
+            border: none;
+            background: transparent;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-box input::placeholder { color: #52525b; }
+
+        .search-box button {
+            padding: 0.875rem 1.5rem;
+            background: #6366f1;
+            color: #fff;
+            border: none;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .search-box button:hover { background: #4f46e5; }
+        .search-box button:disabled { background: #3730a3; opacity: 0.5; cursor: not-allowed; }
+
+        /* Domain chip */
+        .domain-info {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            margin-bottom: 0.5rem;
+            font-size: 0.8rem;
+            color: #71717a;
+        }
+
+        .domain-info.visible { display: flex; }
+
+        .domain-chip {
+            background: #27272a;
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            color: #a1a1aa;
+            font-family: "SF Mono", Monaco, monospace;
+            font-size: 0.75rem;
+        }
+
+        /* Results */
+        .results-section {
+            width: 100%;
+            max-width: 780px;
+            margin: 0 auto;
+            padding: 1.5rem 1rem 3rem;
+        }
+
+        .results-header {
+            display: none;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .results-header.visible { display: flex; }
+
+        .results-header h2 {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #71717a;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .result-count {
+            font-size: 0.8rem;
+            color: #52525b;
+        }
+
+        .results {
+            display: none;
+            gap: 1rem;
+        }
+
+        .results.visible {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        }
+
+        .card {
+            background: #18181b;
+            border: 1px solid #27272a;
+            border-radius: 14px;
+            padding: 1.25rem;
+            text-align: center;
+            transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+            position: relative;
+        }
+
+        .card:hover {
+            border-color: #3f3f46;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-number {
+            position: absolute;
+            top: 0.75rem;
+            left: 0.75rem;
+            width: 22px;
+            height: 22px;
+            background: #27272a;
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: #71717a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .img-wrap {
+            background: #fff;
+            border-radius: 10px;
+            padding: 1.25rem;
+            margin-bottom: 1rem;
+            min-height: 110px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Checkerboard for transparent images */
+        .img-wrap::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border-radius: 10px;
+            background-image:
+                linear-gradient(45deg, #f0f0f0 25%, transparent 25%),
+                linear-gradient(-45deg, #f0f0f0 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #f0f0f0 75%),
+                linear-gradient(-45deg, transparent 75%, #f0f0f0 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+            opacity: 0.5;
+            z-index: 0;
+        }
+
+        .card img {
+            max-width: 180px;
+            max-height: 110px;
+            display: block;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card .meta {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.75rem;
+            color: #71717a;
+        }
+
+        .badge {
+            background: #27272a;
+            padding: 0.2rem 0.55rem;
+            border-radius: 5px;
+            text-transform: uppercase;
+            font-weight: 700;
+            font-size: 0.65rem;
+            letter-spacing: 0.06em;
+        }
+
+        .badge.svg { color: #4ade80; background: rgba(74, 222, 128, 0.1); }
+        .badge.png { color: #60a5fa; background: rgba(96, 165, 250, 0.1); }
+        .badge.jpg { color: #fbbf24; background: rgba(251, 191, 36, 0.1); }
+
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 0.45rem 0.9rem;
+            border-radius: 7px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+
+        .btn-primary {
+            background: #6366f1;
+            color: #fff;
+        }
+
+        .btn-primary:hover { background: #4f46e5; }
+
+        .btn-secondary {
+            background: #27272a;
+            color: #d4d4d8;
+        }
+
+        .btn-secondary:hover { background: #3f3f46; }
+
+        .url-link {
+            display: block;
+            margin-top: 0.6rem;
+            font-size: 0.65rem;
+            color: #3f3f46;
+            text-decoration: none;
+            word-break: break-all;
+            line-height: 1.4;
+            transition: color 0.15s;
+        }
+
+        .url-link:hover { color: #71717a; }
+
+        /* Error */
+        .error {
+            display: none;
+            background: rgba(239, 68, 68, 0.08);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            color: #f87171;
+            font-size: 0.9rem;
+            max-width: 480px;
+            margin-top: 1.5rem;
+        }
+
+        .error.visible { display: block; }
+
+        /* Spinner */
+        .spinner {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            padding: 2.5rem;
+            color: #71717a;
+            font-size: 0.9rem;
+        }
+
+        .spinner.visible { display: flex; }
+
+        .spinner-ring {
+            width: 36px;
+            height: 36px;
+            border: 3px solid #27272a;
+            border-top-color: #6366f1;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Toast for copy feedback */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #27272a;
+            color: #fff;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 2rem;
+            color: #27272a;
+            font-size: 0.75rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="hero" id="hero">
+        <div class="logo-icon">L</div>
+        <h1>LogoFinder</h1>
+        <p class="subtitle">Find company logos instantly. Prefers SVG over PNG over JPG.</p>
+
+        <div class="search-box">
+            <input type="text" id="company" placeholder="Company name, e.g. Stripe, 腾讯, TSMC" autofocus>
+            <button id="searchBtn" onclick="search()">Search</button>
+        </div>
+
+        <div class="domain-info" id="domainInfo">
+            Resolved to <span class="domain-chip" id="domainChip"></span>
+        </div>
+
+        <div class="error" id="error"></div>
+        <div class="spinner" id="spinner">
+            <div class="spinner-ring"></div>
+            <span>Searching for logos...</span>
+        </div>
+    </div>
+
+    <div class="results-section">
+        <div class="results-header" id="resultsHeader">
+            <h2>Results</h2>
+            <span class="result-count" id="resultCount"></span>
+        </div>
+        <div class="results" id="results"></div>
+    </div>
+
+    <div class="toast" id="toast">Copied to clipboard</div>
+
+    <script>
+        const input = document.getElementById("company");
+        input.addEventListener("keydown", (e) => { if (e.key === "Enter") search(); });
+
+        async function search() {
+            const company = input.value.trim();
+            if (!company) return;
+
+            const btn = document.getElementById("searchBtn");
+            const spinner = document.getElementById("spinner");
+            const resultsDiv = document.getElementById("results");
+            const error = document.getElementById("error");
+            const hero = document.getElementById("hero");
+            const header = document.getElementById("resultsHeader");
+            const domainInfo = document.getElementById("domainInfo");
+
+            btn.disabled = true;
+            spinner.classList.add("visible");
+            resultsDiv.classList.remove("visible");
+            resultsDiv.innerHTML = "";
+            error.classList.remove("visible");
+            header.classList.remove("visible");
+            domainInfo.classList.remove("visible");
+
+            try {
+                const resp = await fetch("/api/search", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ company }),
+                });
+
+                const data = await resp.json();
+
+                if (data.success && data.results.length > 0) {
+                    hero.classList.add("has-results");
+
+                    // Show domain
+                    const domain = data.results[0].domain;
+                    if (domain) {
+                        document.getElementById("domainChip").textContent = domain;
+                        domainInfo.classList.add("visible");
+                    }
+
+                    // Show count
+                    document.getElementById("resultCount").textContent =
+                        `${data.results.length} logo${data.results.length > 1 ? "s" : ""} found`;
+                    header.classList.add("visible");
+
+                    data.results.forEach((r, i) => {
+                        const card = document.createElement("div");
+                        card.className = "card";
+                        card.innerHTML = `
+                            <span class="card-number">${i + 1}</span>
+                            <div class="img-wrap">
+                                <img src="${esc(r.url)}" alt="Logo option ${i + 1}"
+                                     onerror="this.parentElement.innerHTML='<span style=\\'color:#999;position:relative;z-index:1\\'>Failed to load</span>'">
+                            </div>
+                            <div class="meta">
+                                <span class="badge ${r.format}">${r.format.toUpperCase()}</span>
+                                <span>${esc(r.source)}</span>
+                            </div>
+                            <div class="card-actions">
+                                <a class="btn btn-primary" href="${esc(r.url)}" target="_blank" download>Download</a>
+                                <button class="btn btn-secondary" onclick="copyUrl('${esc(r.url)}')">Copy URL</button>
+                            </div>
+                            <a class="url-link" href="${esc(r.url)}" target="_blank">${esc(trunc(r.url))}</a>
+                        `;
+                        resultsDiv.appendChild(card);
+                    });
+                    resultsDiv.classList.add("visible");
+                } else {
+                    hero.classList.remove("has-results");
+                    error.textContent = data.error || "No logos found.";
+                    error.classList.add("visible");
+                }
+            } catch (err) {
+                error.textContent = "Something went wrong. Is the server running?";
+                error.classList.add("visible");
+            } finally {
+                btn.disabled = false;
+                spinner.classList.remove("visible");
+            }
+        }
+
+        function esc(s) {
+            const d = document.createElement("div");
+            d.textContent = s;
+            return d.innerHTML;
+        }
+
+        function trunc(url) {
+            try {
+                const u = new URL(url);
+                const path = u.pathname + u.search;
+                const short = path.length > 50 ? path.slice(0, 47) + "..." : path;
+                return u.host + short;
+            } catch {
+                return url.length > 70 ? url.slice(0, 67) + "..." : url;
+            }
+        }
+
+        function copyUrl(url) {
+            navigator.clipboard.writeText(url).then(() => {
+                const toast = document.getElementById("toast");
+                toast.classList.add("show");
+                setTimeout(() => toast.classList.remove("show"), 2000);
+            });
+        }
+    </script>
+</body>
+</html>
